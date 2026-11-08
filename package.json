@@ -1,0 +1,45 @@
+{
+  "name": "youth-council-pakistan-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build && node scripts/postbuild.mjs",
+    "start": "npx serve out -l 3000",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node scripts/db-run.mjs supabase/migrations/001_schema.sql supabase/migrations/002_member_avatars.sql",
+    "db:seed": "node scripts/generate-seed.mjs && node scripts/db-run.mjs supabase/seed.sql",
+    "db:make-admin": "node scripts/make-admin.mjs",
+    "db:verify": "node scripts/verify-rls.mjs",
+    "test:smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "@tiptap/extension-image": "^3.33.0",
+    "@tiptap/extension-link": "^3.33.0",
+    "@tiptap/extension-placeholder": "^3.33.0",
+    "@tiptap/pm": "^3.33.0",
+    "@tiptap/react": "^3.33.0",
+    "@tiptap/starter-kit": "^3.33.0",
+    "dompurify": "^3.4.17",
+    "lucide-react": "^0.468.0",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/typography": "^0.5.20",
+    "@types/dompurify": "^3.0.5",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "dotenv": "^18.0.9",
+    "pg": "^8.23.1",
+    "postcss": "^8.5.32",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.0"
+  }
+}

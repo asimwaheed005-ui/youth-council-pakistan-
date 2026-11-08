@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.sites-runtime/
+.qa/
+*.tsbuildinfo
+.env*
+!.env.example
+__pycache__/
+*.pyc
