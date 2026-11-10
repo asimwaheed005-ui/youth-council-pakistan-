@@ -73,8 +73,8 @@ function Login() {
         </button>
       </form>
       <p className="mt-8 text-center text-sm text-ink/60">
-        New to YCP?{" "}
-        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="font-semibold text-forest-700 hover:underline">Create an account</Link>
+        Need an account? Accounts are created by the YCP team —{" "}
+        <Link href="/contact" className="font-semibold text-forest-700 hover:underline">contact us</Link>.
       </p>
     </>
   );

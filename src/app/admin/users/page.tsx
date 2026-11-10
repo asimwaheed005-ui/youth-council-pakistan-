@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, type FormEvent } from "react";
-import { MailPlus, Search, ShieldCheck, Trash2, UserCheck, UserX, Users } from "lucide-react";
+import { KeyRound, MailPlus, Search, ShieldCheck, Trash2, UserCheck, UserPlus, UserX, Users } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { useAsync } from "@/lib/hooks";
@@ -26,6 +26,8 @@ function UsersInner() {
   const [roleFilter, setRoleFilter] = useState<AppRole | "all" | "staff">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [passwordFor, setPasswordFor] = useState<Profile | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const users = useAsync(async () => {
@@ -108,7 +110,12 @@ function UsersInner() {
       <AdminPageHeader
         title="Users & roles"
         description="Everyone with an account, and what they're allowed to do."
-        actions={<button className="btn btn-primary" onClick={() => setInviteOpen(true)}><MailPlus className="h-4 w-4" /> Invite staff</button>}
+        actions={
+          <>
+            <button className="btn btn-outline" onClick={() => setInviteOpen(true)}><MailPlus className="h-4 w-4" /> Invite by email</button>
+            <button className="btn btn-primary" onClick={() => setCreateOpen(true)}><UserPlus className="h-4 w-4" /> Create account</button>
+          </>
+        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -194,14 +201,19 @@ function UsersInner() {
                       </td>
                       <td className="whitespace-nowrap text-ink/60" title={u.created_at}>{formatShortDate(u.created_at)}</td>
                       <td className="text-right">
-                        {self ? (
-                          <span className="text-xs text-ink/40">Can&apos;t change yourself</span>
-                        ) : (
-                          <button className={cn("btn btn-sm", u.is_active ? "btn-outline" : "btn-primary")} disabled={busyId === u.id} onClick={() => toggleActive(u)}>
-                            {busyId === u.id ? <Spinner className="h-3.5 w-3.5" /> : u.is_active ? <UserX className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
-                            {u.is_active ? "Deactivate" : "Reactivate"}
+                        <div className="flex items-center justify-end gap-2">
+                          <button className="btn btn-sm btn-outline" onClick={() => setPasswordFor(u)} title="Set a new password">
+                            <KeyRound className="h-3.5 w-3.5" /> Password
                           </button>
-                        )}
+                          {self ? (
+                            <span className="text-xs text-ink/40">Can&apos;t change yourself</span>
+                          ) : (
+                            <button className={cn("btn btn-sm", u.is_active ? "btn-outline" : "btn-primary")} disabled={busyId === u.id} onClick={() => toggleActive(u)}>
+                              {busyId === u.id ? <Spinner className="h-3.5 w-3.5" /> : u.is_active ? <UserX className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+                              {u.is_active ? "Deactivate" : "Reactivate"}
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -264,7 +276,125 @@ function UsersInner() {
           await refreshProfile();
         }}
       />
+
+      <CreateUserModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onDone={async (msg) => {
+          toast(msg);
+          setCreateOpen(false);
+          await users.reload();
+        }}
+      />
+
+      <PasswordModal
+        user={passwordFor}
+        onClose={() => setPasswordFor(null)}
+        onDone={(msg) => {
+          toast(msg);
+          setPasswordFor(null);
+        }}
+      />
     </>
+  );
+}
+
+function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (msg: string) => void }) {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<AppRole>("blog_manager");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const clean = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) return setError("Enter a valid email address.");
+    if (password.length < 8) return setError("Password must be at least 8 characters.");
+    setBusy(true);
+    setError(null);
+    const { error: rpcErr } = await supabase.rpc("admin_create_user", {
+      p_email: clean,
+      p_password: password,
+      p_full_name: fullName.trim() || null,
+      p_role: role,
+    });
+    setBusy(false);
+    if (rpcErr) return setError(errorMessage(rpcErr));
+    onDone(`Account created for ${clean} as ${ROLE_LABELS[role]}. Share the password with them securely.`);
+    setFullName("");
+    setEmail("");
+    setPassword("");
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Create an account">
+      <form onSubmit={submit} className="space-y-5">
+        <Field label="Full name" htmlFor="create-name">
+          <input id="create-name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Ayesha Khan" autoFocus />
+        </Field>
+        <Field label="Email address" required htmlFor="create-email">
+          <input id="create-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@youthcouncil.pk" required autoComplete="off" />
+        </Field>
+        <Field label="Password" required htmlFor="create-password" help="At least 8 characters. They can change it later from their account page.">
+          <input id="create-password" type="text" className="input font-mono" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+        </Field>
+        <Field label="Role" required>
+          <div className="grid gap-2">
+            {ROLES.map((r) => (
+              <label key={r} className={cn("flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition", role === r ? "border-forest-500 bg-forest-50" : "border-ink/10 hover:border-ink/25")}>
+                <input type="radio" name="create-role" className="check mt-1" checked={role === r} onChange={() => setRole(r)} />
+                <span>
+                  <span className="block text-sm font-semibold">{ROLE_LABELS[r]}</span>
+                  <span className="block text-xs text-ink/55">{ROLE_DESCRIPTIONS[r]}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </Field>
+        <Notice>The account is active immediately — no confirmation email. They sign in at <strong>/login</strong> with this email and password.</Notice>
+        {error && <ErrorState message={error} />}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" disabled={busy}>{busy && <Spinner className="h-4 w-4" />} Create account</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function PasswordModal({ user, onClose, onDone }: { user: Profile | null; onClose: () => void; onDone: (msg: string) => void }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    if (password.length < 8) return setError("Password must be at least 8 characters.");
+    setBusy(true);
+    setError(null);
+    const { error: rpcErr } = await supabase.rpc("admin_set_password", { p_user_id: user.id, p_password: password });
+    setBusy(false);
+    if (rpcErr) return setError(errorMessage(rpcErr));
+    setPassword("");
+    onDone(`Password updated for ${user.email}.`);
+  }
+
+  return (
+    <Modal open={!!user} onClose={() => { setPassword(""); setError(null); onClose(); }} title={`Set password${user ? ` for ${user.email}` : ""}`}>
+      <form onSubmit={submit} className="space-y-5">
+        <Field label="New password" required htmlFor="set-password" help="At least 8 characters.">
+          <input id="set-password" type="text" className="input font-mono" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" autoFocus />
+        </Field>
+        {error && <ErrorState message={error} />}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" disabled={busy}>{busy && <Spinner className="h-4 w-4" />} Save password</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -321,7 +451,7 @@ function InviteModal({ open, onClose, existing, onDone }: { open: boolean; onClo
           </div>
         </Field>
         <Notice>
-          No email is sent automatically. Ask them to create an account at <strong>/signup</strong> using exactly this email address — the role is applied as soon as they register.
+          Public sign-up is turned off, so this only applies to people who already have an account. To add someone new, use <strong>Create account</strong> instead.
         </Notice>
         {error && <ErrorState message={error} />}
         <div className="flex justify-end gap-2">

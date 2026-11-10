@@ -18,11 +18,15 @@ npm run dev                    # http://127.0.0.1:3000
 
 ### Create the first administrator
 
-1. Sign up on the site at `/signup` and confirm your email.
-2. Run `npm run db:make-admin -- you@example.com`.
-3. Sign in again and open `/admin`.
+Public sign-up is disabled — accounts are created by administrators, already confirmed, with no email.
 
-`db:make-admin` also works **before** someone signs up: it saves an invite, and the role is applied when they register. After that, administrators invite staff from **Admin → Users & roles**, so no CLI is needed.
+1. Run `npm run db:create-user -- you@example.com "a-strong-password" admin "Your Name"`.
+   (If the email already has an account, it is confirmed and given the role; pass `-` as the password to keep the existing one.)
+2. Sign in at `/login` and open `/admin`.
+
+After that, administrators use **Admin → Users & roles → Create account** to add people with a role and password, and the **Password** button to reset anyone's password — no CLI needed.
+
+Also turn off sign-ups in Supabase (**Authentication → Sign In / Providers → Allow new users to sign up**), so nobody can register directly through the API. Admin-created accounts are unaffected.
 
 ## Roles
 

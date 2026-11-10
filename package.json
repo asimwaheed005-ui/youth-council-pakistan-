@@ -7,9 +7,10 @@
     "build": "next build && node scripts/postbuild.mjs",
     "start": "npx serve out -l 3000",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "node scripts/db-run.mjs supabase/migrations/001_schema.sql supabase/migrations/002_member_avatars.sql",
+    "db:migrate": "node scripts/db-run.mjs supabase/migrations/001_schema.sql supabase/migrations/002_member_avatars.sql supabase/migrations/003_admin_create_user.sql",
     "db:seed": "node scripts/generate-seed.mjs && node scripts/db-run.mjs supabase/seed.sql",
     "db:make-admin": "node scripts/make-admin.mjs",
+    "db:create-user": "node scripts/create-user.mjs",
     "db:verify": "node scripts/verify-rls.mjs",
     "test:smoke": "node scripts/smoke-test.mjs"
   },

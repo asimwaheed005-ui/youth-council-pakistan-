@@ -144,7 +144,7 @@ export function FormRenderer({ form, preview = false, className }: { form: YcpFo
           <button className="btn-icon h-8 w-8" aria-label="Copy reference" onClick={() => navigator.clipboard?.writeText(reference)}><Copy className="h-4 w-4" /></button>
         </div>
         <p className="mt-4 text-sm text-ink/55">
-          {user ? <>Track its status any time from <Link className="link-underline" href="/account">your account</Link>.</> : <>Keep this reference for your records. <Link className="link-underline" href="/signup">Create an account</Link> to track future applications.</>}
+          {user ? <>Track its status any time from <Link className="link-underline" href="/account">your account</Link>.</> : <>Keep this reference for your records.</>}
         </p>
       </div>
     );
